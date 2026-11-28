@@ -22,7 +22,7 @@ There is no way to drive Logic from tests. To check UI changes, run the demo, wh
 swift run BetterPianoRoll --demo-static --settings-tab underlay --diagnose
 ```
 
-`--diagnose` prints both features' state to stderr every second.
+`--diagnose` prints both features' state to stderr every second, and the menu-bar menu's contents once after launch.
 
 ## Layout and dependency rules
 

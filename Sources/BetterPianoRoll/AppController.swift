@@ -275,6 +275,27 @@ final class AppController: NSObject, NSApplicationDelegate {
         RunLoop.main.add(t, forMode: .common)
         diagnoseTimer = t
         printDiagnostics()
+        // The menu-bar menu as it would open now, once the first snapshot has arrived.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+            MainActor.assumeIsolated { self.printMenu() }
+        }
+    }
+
+    private func printMenu() {
+        let menu = NSMenu()
+        buildMenu(menu)
+        func dump(_ menu: NSMenu, depth: Int) -> [String] {
+            menu.items.flatMap { item -> [String] in
+                let indent = String(repeating: "  ", count: depth)
+                let state = item.state == .on ? "✓ " : item.state == .mixed ? "– " : ""
+                let title = item.isSeparatorItem ? "———"
+                    : (item.attributedTitle?.string ?? item.title).replacingOccurrences(of: "\n", with: " / ")
+                let line = indent + state + title + (item.isAlternate ? "  [⌥]" : "") + (item.isEnabled ? "" : "  (disabled)")
+                return [line] + (item.submenu.map { dump($0, depth: depth + 1) } ?? [])
+            }
+        }
+        let text = (["[Menu]"] + dump(menu, depth: 1)).joined(separator: "\n")
+        FileHandle.standardError.write(Data((text + "\n").utf8))
     }
 
     private func printDiagnostics() {

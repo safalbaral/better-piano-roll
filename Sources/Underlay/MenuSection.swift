@@ -53,11 +53,9 @@ extension UnderlayFeature {
         })
         items.append(.separator())
 
-        let header = project.rows.isEmpty ? "Nothing learned yet in “\(project.displayName)”"
-                                          : "Tracks in “\(project.displayName)”"
-        items.append(MenuItems.header(header, detail: project.rows.isEmpty
-            ? "Open a region once and its notes are remembered."
-            : "Click to show/hide · ⌥-click to solo"))
+        items.append(project.rows.isEmpty
+            ? MenuItems.header("Nothing learned yet", detail: "Open a region once and its notes are remembered.")
+            : MenuItems.info("Click to show/hide · ⌥-click to solo"))
 
         for row in project.rows {
             let item = trackItem(row, mode: c.mode)
