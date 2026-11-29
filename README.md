@@ -1,5 +1,9 @@
 # BetterPianoRoll for Logic
 
+<a href="docs/media/promo.mp4"><img src="docs/media/promo-preview.gif" width="100%" alt="BetterPianoRoll: scale highlighting and a note underlay on Logic's piano roll"></a>
+
+**[▶ Watch the 1-minute demo (with sound)](docs/media/promo.mp4)**
+
 A macOS menu-bar app that adds two things Logic Pro's piano roll is missing:
 
 - **Scale Highlighter** tints the rows of the current key and scale.

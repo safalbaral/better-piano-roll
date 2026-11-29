@@ -2,8 +2,10 @@
 Writes promo/out/music.wav. Needs numpy."""
 import numpy as np, wave, os
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'out'); os.makedirs(OUT, exist_ok=True)
-SR = 44100; DUR = 57.0; N = int(SR * DUR); rng = np.random.default_rng(7)
+SR = 44100; DUR = 59.4; N = int(SR * DUR); rng = np.random.default_rng(7)
 BEAT = .6; BAR = 2.4; bar = lambda k: .6 + k * BAR
+# bar 9 is an extra bar of groove A, so later bars step the progression back one to keep the lead on Am
+ci = lambda k: k % 4 if k <= 9 else (k - 1) % 4
 out = np.zeros((N, 2))
 mtof = lambda m: 440 * 2 ** ((m - 69) / 12)
 
@@ -47,14 +49,14 @@ lead = [[0,1,76],[1,.5,74],[1.5,.5,72],[2,1.5,69],[3.5,.5,72],[4,1,77],[5,1,76],
 SH, KK, RIM = shaker(), kick(), rim()
 
 def pad(k, vel):
-    root, ch = prog[k % 4]
+    root, ch = prog[ci(k)]
     for i, m in enumerate(ch): add(keys(m, BAR*.95, vel), bar(k) + i*.012, pan=(i - 1.5)*.25)
 def arp(k, vel=.25):
-    ch = prog[k % 4][1]
+    ch = prog[ci(k)][1]
     for j, pi in enumerate([0, 2, 3, 2, 1, 3, 2, 3]):
         add(kalimba(ch[pi] + 12, vel*(.75 if j % 2 else 1)), bar(k) + j*BEAT/2 + rng.normal(0, .005), pan=.35*(-1)**j)
 def groove(k, full=True):
-    root = prog[k % 4][0]; t0 = bar(k)
+    root = prog[ci(k)][0]; t0 = bar(k)
     add(bassn(root, BEAT*1.5), t0); add(bassn(root, BEAT*.9, .5), t0 + BEAT*2); add(bassn(root + 12, BEAT*.4, .35), t0 + BEAT*3.5)
     for q in range(4):
         if full and q % 2 == 0: add(KK, t0 + q*BEAT, gain=.6)
@@ -71,32 +73,32 @@ add(keys(57, 2.2, .06), 5.4); add(kalimba(78, .25, cents=-38, wobble=.004), 6.6)
 # S3 7.8-10.2: menu clicks and a riser into the drop
 for c in [7.8 + .85, 7.8 + 2.35]: add(click(), c)
 add(riser(1.8), 8.4)
-# groove A: bars 4-8 (10.2 -> 22.2)
-for k in range(4, 9): pad(k, .17); arp(k); groove(k)
+# groove A: bars 4-9 (10.2 -> 24.6)
+for k in range(4, 10): pad(k, .17); arp(k); groove(k)
 add(slide(mtof(78), mtof(79), .45, .18), 12.1); add(kalimba(79, .42), 12.6)          # drag the F# home
 for c in [15 + 1.45, 15 + 2.6]: add(click(), c)                                      # scale quantize popups
-for q in range(4): add(tick(), 19.8 + q*BEAT)                                         # mode cuts
-# breakdown, bar 9 (22.2 -> 24.6): pad only
-pad(9, .15)
+for q in range(4): add(tick(), 19.8 + q*2*BEAT)                                       # mode cuts
+# breakdown, bar 10 (24.6 -> 27.0): pad only
+pad(10, .15)
 # learning, bars 10-11 (24.6 -> 29.4): a taste of each track as its region is opened
-pad(10, .1); pad(11, .1)
-for k in (10, 11):
+pad(11, .1); pad(12, .1)
+for k in (11, 12):
     for q in range(4): add(SH, bar(k) + q*BEAT + BEAT/2, gain=.8)
-for c in [25.2, 26.4, 27.6, 29.4]: add(click(), c - .02)
-for s, l, m in [[0,1.5,45],[2,1,45],[3,.5,57]]: add(bassn(m, l*BEAT), 25.2 + s*BEAT*.5, gain=.9)
-for m in [57, 60, 65]: add(keys(m, 1.0, .18), 26.4)
-for j, m in enumerate([72, 76, 79, 76]): add(kalimba(m, .25), 27.6 + j*BEAT/2)
-# groove B with the whole song: bars 12-19 (29.4 -> 48.6); the lead plays once over bars 12-15
-for k in range(12, 20): pad(k, .17); arp(k, .18); groove(k)
-for s, l, m in lead: add(kalimba(79 if m == 78 else m, .4), bar(12) + s*BEAT, pan=.1)
-for q in range(3): add(tick(), 33.0 + q*BEAT*2)                                       # style cuts
+for c in [27.6, 28.8, 30.0, 31.8]: add(click(), c - .02)
+for s, l, m in [[0,1.5,45],[2,1,45],[3,.5,57]]: add(bassn(m, l*BEAT), 27.6 + s*BEAT*.5, gain=.9)
+for m in [57, 60, 65]: add(keys(m, 1.0, .18), 28.8)
+for j, m in enumerate([72, 76, 79, 76]): add(kalimba(m, .25), 30.0 + j*BEAT/2)
+# groove B with the whole song: bars 13-20 (31.8 -> 51.0); the lead plays once over bars 13-16
+for k in range(13, 21): pad(k, .17); arp(k, .18); groove(k)
+for s, l, m in lead: add(kalimba(79 if m == 78 else m, .4), bar(13) + s*BEAT, pan=.1)
+for q in range(3): add(tick(), 35.4 + q*BEAT*2)                                       # style cuts
 # S12 typing + toggle
-for i in range(18): add(tick(), 46.3 + i/40, gain=.6)
-add(click(), 48.3)
-bar20 = 20; pad(bar20, .14); groove(bar20, full=False)
-# end card 51.0: final chord rings out
-for i, m in enumerate([45, 57, 60, 64, 69]): add(keys(m, 4.5, .2 if m > 50 else .0), 51.0 + i*.02)
-add(bassn(45, 3.0, .5), 51.0); add(kalimba(81, .35), 51.0); add(kalimba(76, .25), 51.6); add(kalimba(69, .22), 52.2)
+for i in range(18): add(tick(), 48.7 + i/40, gain=.6)
+add(click(), 50.7)
+pad(21, .14); groove(21, full=False)
+# end card 53.4: final chord rings out
+for i, m in enumerate([45, 57, 60, 64, 69]): add(keys(m, 4.5, .2 if m > 50 else .0), 53.4 + i*.02)
+add(bassn(45, 3.0, .5), 53.4); add(kalimba(81, .35), 53.4); add(kalimba(76, .25), 54.0); add(kalimba(69, .22), 54.6)
 
 # warmth, vinyl, glue
 for c in range(2): out[:, c] = lp(out[:, c], .32)

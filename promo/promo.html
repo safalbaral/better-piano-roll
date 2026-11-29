@@ -1,7 +1,7 @@
 <!doctype html>
 <html><head><meta charset="utf-8">
 <style>
-@font-face{font-family:Fraunces;src:url(fonts/fraunces.woff2) format('woff2');font-weight:100 900}
+@font-face{font-family:Bricolage;src:url(fonts/bricolage.woff2) format('woff2');font-weight:200 800}
 @font-face{font-family:Caveat;src:url(fonts/caveat.woff2) format('woff2');font-weight:400 700}
 html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}
 </style></head><body>
@@ -9,11 +9,11 @@ html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}
 <script>
 // BetterPianoRoll promo. Everything is a pure function of time t (seconds), so frames render deterministically.
 // Tempo is 100 BPM (one beat = 0.6 s). Scene boundaries and cuts land on beats; music.py uses the same grid.
-const W=1920,H=1080,FPS=30,BEAT=.6,DUR=57;
+const W=1920,H=1080,FPS=30,BEAT=.6,DUR=59.4;
 const cv=document.getElementById('c'),g=cv.getContext('2d');
-const C={paper:'#efe5d1',ink:'#26211d',inkSoft:'#7a6d5f',terra:'#d4703f',sage:'#6fd07c',teal:'#4fa39a',rose:'#c97a72',blue:'#7088c4',
+const C={paper:'#1c1d21',ink:'#f1f1ee',inkSoft:'#9a9ca6',accent:'#7fd88a',sage:'#6fd07c',teal:'#4fa39a',rose:'#c97a72',blue:'#7088c4',
   chrome:'#3a3b40',chrome2:'#2f3035',rollBg:'#2a2b30',rowW:'#313339',rowB:'#26272c',menu:'rgba(236,233,228,.92)'};
-const SANS='-apple-system,"Inter",sans-serif', MONO='"DejaVu Sans Mono",monospace', SERIF='Fraunces';
+const SANS='-apple-system,"Inter",sans-serif', MONO='"DejaVu Sans Mono",monospace', SERIF='Bricolage';
 
 // ---------- helpers ----------
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)), lerp=(a,b,t)=>a+(b-a)*t;
@@ -27,13 +27,17 @@ function rr(x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.
 // keyframed value: kf=[[t,v],...], eased between
 function kf(t,keys,ef=inout){if(t<=keys[0][0])return keys[0][1];for(let i=1;i<keys.length;i++){const[a,va]=keys[i-1],[b,vb]=keys[i];
   if(t<=b){const p=ef(prog(t,a,b));return Array.isArray(va)?va.map((v,j)=>lerp(v,vb[j],p)):lerp(va,vb,p)}}return keys[keys.length-1][1]}
+// 2D keyframes with a slight arc, like a hand moving a mouse
+function kfArc(t,keys){if(t<=keys[0][0])return keys[0][1];for(let i=1;i<keys.length;i++){const[a,va]=keys[i-1],[b2,vb]=keys[i];
+  if(t<=b2){const p=inout(prog(t,a,b2)),dx=vb[0]-va[0],dy=vb[1]-va[1],bend=Math.sin(Math.PI*p)*.14*(i%2?1:-1);
+    return [lerp(va[0],vb[0],p)-dy*bend,lerp(va[1],vb[1],p)+dx*bend]}}return keys[keys.length-1][1]}
 // words rise in one after another (no bounce)
 function words(s,x,y,t,t0,{size=96,font=SERIF,weight=700,color=C.ink,stagger=.09,align='left',italicWords=[]}={}){
   g.save();g.font=`${weight} ${size}px ${font}`;g.textBaseline='alphabetic';
   const ws=s.split(' '),sp=g.measureText(' ').width;let total=ws.reduce((a,w)=>a+g.measureText(w).width,0)+sp*(ws.length-1);
   let cx=align==='center'?x-total/2:x;
   ws.forEach((w,i)=>{const p=snappy(prog(t,t0+i*stagger,t0+i*stagger+.28));
-    if(p>0){g.globalAlpha=p;g.fillStyle=italicWords.includes(i)?C.terra:color;g.fillText(w,cx,y+(1-p)*size*.35)}
+    if(p>0){g.globalAlpha=p;g.fillStyle=italicWords.includes(i)?C.accent:color;g.fillText(w,cx,y+(1-p)*size*.35)}
     cx+=g.measureText(w).width+sp});
   g.restore();
 }
@@ -149,21 +153,17 @@ function scaleQuantize(x,y,a,key,scale,hot){if(a<=0)return;g.save();g.globalAlph
   g.restore()}
 
 // ---------- textures ----------
-const paperTex=document.createElement('canvas');paperTex.width=W;paperTex.height=H;
-(()=>{const p=paperTex.getContext('2d');p.fillStyle=C.paper;p.fillRect(0,0,W,H);
-  for(let i=0;i<700;i++){p.fillStyle=`rgba(${rnd(i+.3)>.5?'170,140,95':'255,252,245'},${.025*rnd(i+.7)})`;p.beginPath();p.arc(rnd(i)*W,rnd(i+.5)*H,30+rnd(i+.2)*160,0,7);p.fill()}
-  p.strokeStyle='rgba(120,95,60,.06)';for(let i=0;i<1200;i++){const x=rnd(i*3)*W,y=rnd(i*5)*H,a=rnd(i*7)*6.28,l=5+rnd(i*9)*18;p.beginPath();p.moveTo(x,y);p.lineTo(x+Math.cos(a)*l,y+Math.sin(a)*l);p.stroke()}})();
 const grains=[];for(let k=0;k<8;k++){const c=document.createElement('canvas');c.width=W/2;c.height=H/2;const p=c.getContext('2d'),d=p.createImageData(W/2,H/2);
   for(let i=0;i<d.data.length;i+=4){const v=Math.random()*255;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255}p.putImageData(d,0,0);grains.push(c)}
 const imgs={};[['roll','../docs/images/piano-roll.png'],['sh','../docs/images/settings-scale-highlighter.png'],['gn','../docs/images/settings-underlay.png']].forEach(([k,s])=>{const i=new Image();i.src=s;imgs[k]=i});
 
 // camera: zoom about (cx,cy) in world space, rendered to frame centre
 function withCam(cam,fn){const z=cam[2],hw=W/(2*z),hh=H/(2*z);cam=[clamp(cam[0],hw,W-hw),clamp(cam[1],hh,H-hh),z];g.save();g.translate(W/2,H/2);g.scale(cam[2],cam[2]);g.translate(-cam[0],-cam[1]);const r=fn();g.restore();return r}
-function paper(){g.drawImage(paperTex,0,0)}
+function paper(){g.fillStyle=C.paper;g.fillRect(0,0,W,H);const r=g.createRadialGradient(W*.35,-200,100,W*.35,-200,1500);r.addColorStop(0,'rgba(120,150,200,.10)');r.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=r;g.fillRect(0,0,W,H)}
 function lowerThird(t,t0,title,sub,col){const p=snappy(prog(t,t0,t0+.4));if(p<=0)return;
   g.save();g.globalAlpha=p;g.translate(0,(1-p)*20);g.fillStyle='rgba(18,18,22,.82)';g.font=`700 46px ${SERIF}`;const w=Math.max(g.measureText(title).width,sub.length*13.5)+80;
   rr(60,H-210,w,150,16);g.fill();g.fillStyle=col;g.fillRect(60,H-210,8,150);
-  g.fillStyle='#fff';g.textBaseline='alphabetic';g.fillText(title,96,H-140);label(sub,96,H-100,{size:25,color:'#c9c9d0'});g.restore()}
+  g.fillStyle='#fff';g.font=`700 46px ${SERIF}`;g.textBaseline='alphabetic';g.fillText(title,96,H-140);label(sub,96,H-100,{size:25,color:'#c9c9d0'});g.restore()}
 function tag(t,t0,s,x,y,col='#fff',bg='rgba(18,18,22,.85)'){const p=snappy(prog(t,t0,t0+.2));if(p<=0)return;g.save();g.globalAlpha=p;g.font=`600 34px ${SANS}`;const w=g.measureText(s).width+48;
   g.fillStyle=bg;rr(x,y-32,w,64,32);g.fill();label(s,x+24,y,{size:34,weight:600,color:col});g.restore()}
 
@@ -177,7 +177,7 @@ function S1(t){ // cold open: the melody gets drawn in, note by note
   if(placed<lead.length||t<5.2){const k=Math.min(placed,lead.length-1),[s,l,m]=lead[Math.max(0,placed-1)];
     const wx=G.bx(s+l*.5),wy=G.ry(m)+G.rh/2;const sx=(wx-cam[0])*cam[2]+W/2,sy=(wy-cam[1])*cam[2]+H/2;pencil(sx+18,sy-14,clickDown(t,placeT))}
   if(t>4.7){const [s,,m]=lead[STRAY];const sx=(G.bx(s)-cam[0])*cam[2]+W/2,sy=(G.ry(m)-cam[1])*cam[2]+H/2;
-    const p=snappy(prog(t,4.75,5));g.save();g.globalAlpha=p;g.font='700 64px Caveat';g.fillStyle='#ffb08a';g.fillText('hm.',sx-30,sy-36-(1-p)*10);g.restore()}
+    const p=snappy(prog(t,4.75,5));g.save();g.globalAlpha=p;g.font='700 64px Caveat';g.fillStyle='#e8e2a0';g.fillText('hm.',sx-30,sy-36-(1-p)*10);g.restore()}
 }
 function S2(t){ paper(); // the question
   words('Is that note',150,470,t,.05,{size:150});
@@ -190,7 +190,7 @@ function S3(t){ // menu bar -> Show Scale Highlight (the drop lands on t=2.4)
   const on=t>=2.4;
   const G=withCam(cam,()=>{const G=screen({t,edit:'Lead',hl:{scale:SCALES.Am,mode:'tint',amt:on?1:0,sweep:prog(t,2.4,2.8)},menu:open});
     appMenu(G,open,hover,{hl:t>2.3,gh:true});
-    const cp=kf(t,[[0,[1280,520]],[.75,[G.ix,17]],[1.25,[G.ix,17]],[1.9,[G.ix+70,GEO.menuH+4+6+36+12+36+36/2]],[2.6,[G.ix+70,GEO.menuH+140]],[3.2,[1400,600]]]);
+    const cp=kfArc(t,[[0,[1280,520]],[.75,[G.ix,17]],[1.25,[G.ix,17]],[1.9,[G.ix+70,GEO.menuH+4+6+36+12+36+36/2]],[2.6,[G.ix+70,GEO.menuH+140]],[3.2,[1400,600]]]);
     cursor(cp[0],cp[1],clickDown(t,[.85,2.35]));return G});
 }
 function S4(t){ // drag the stray note home
@@ -198,9 +198,9 @@ function S4(t){ // drag the stray note home
   const stray=inout(prog(t,1.9,2.4));
   withCam(cam,()=>{const G=screen({t,edit:'Lead',hl:{scale:SCALES.Am,mode:'tint',amt:1},stray,sour:t<1.9?.5:0});
     const [s,l]=lead[STRAY];const nx=G.bx(s+l*.55),ny=lerp(G.ry(78),G.ry(79),stray)+G.rh*.6;
-    const cp=kf(t,[[0,[1250,700]],[1.6,[nx,ny]],[2.4,[nx,ny]],[3.2,[nx+90,ny+60]]]);
+    const cp=kfArc(t,[[0,[1250,700]],[1.6,[nx,ny]],[2.4,[nx,ny]],[3.2,[nx+90,ny+60]]]);
     cursor(cp[0],cp[1],t>1.7&&t<2.5?.6:0)});
-  lowerThird(t,2.8,'Scale Highlighter','In-key rows tinted, the root in orange.',C.terra);
+  lowerThird(t,2.8,'Scale Highlighter','In-key rows tinted. Root rows stand out.','#7fa3e0');
 }
 function S5(t){ // follows Logic's Scale Quantize
   const ch=t>2.7; const sw=prog(t,2.7,3.3);
@@ -208,19 +208,19 @@ function S5(t){ // follows Logic's Scale Quantize
   withCam(cam,()=>{const G=screen({t,edit:'Lead',hl:{scale:ch?SCALES.Dd:SCALES.Am,mode:'tint',amt:1,sweep:ch?sw:1},stray:1});
     const a=snappy(prog(t,.2,.6)), px=G.gx+40, py=G.top+40;
     scaleQuantize(px,py,a,ch?'D':'A',ch?'Dorian':'Minor',t>1.4&&t<2.8?(t<2.1?0:1):-1);
-    const cp=kf(t,[[0,[900,800]],[1.2,[px+80,py+94]],[1.6,[px+80,py+94]],[2.1,[px+270,py+94]],[3.2,[px+300,py+260]]]);cursor(cp[0],cp[1],clickDown(t,[1.45,2.6]))});
+    const cp=kfArc(t,[[0,[900,800]],[1.2,[px+80,py+94]],[1.6,[px+80,py+94]],[2.1,[px+270,py+94]],[3.2,[px+300,py+260]]]);cursor(cp[0],cp[1],clickDown(t,[1.45,2.6]))});
   tag(t,3.0,'Follows Logic’s Scale Quantize',70,H-110);
 }
 function S6(t){ // mode montage, one cut per beat
   const modes=[['tint','Tint',[1000,500,1.25]],['dim','Dim',[700,420,1.6]],['root','Root Only',[1500,650,1.4]],['tint','Tint',[960,540,1]]];
-  const i=Math.min(3,Math.floor(t/BEAT)),[mode,name,c]=modes[i],lt=t-i*BEAT;
-  const cam=[c[0]+lt*40,c[1],c[2]*(1+lt*.04)];
+  const i=Math.min(3,Math.floor(t/b(2))),[mode,name,c]=modes[i],lt=t-i*b(2);
+  const cam=[c[0]+lt*30,c[1],c[2]*(1+lt*.03)];
   withCam(cam,()=>screen({t,edit:'Lead',hl:{scale:SCALES.Dd,mode,amt:1},stray:1}));
-  if(i<3)tag(t,i*BEAT,name,70,H-110);
+  if(i<3)tag(t,i*b(2),name,70,H-110);
 }
 function S7(t){ paper(); // the problem Underlay solves
   words('Logic shows one region at a time.',150,470,t,.05,{size:100,stagger:.07});
-  words('So it remembers the rest.',150,620,t,1.2,{size:100,stagger:.07,color:C.terra});
+  words('So it remembers the rest.',150,620,t,1.2,{size:100,stagger:.07,color:C.accent});
 }
 function S8(t){ // open each region once -> it's learned; open Lead -> underlay notes
   const clicks=[b(1),b(3),b(5),b(8)], names=['Bass','Chords','Arp','Lead'];
@@ -231,7 +231,7 @@ function S8(t){ // open each region once -> it's learned; open Lead -> underlay 
   const status=k<0?null:`Learning: ${learned} track${learned>1?'s':''} cached · editing “${edit}”`;
   withCam(cam,()=>{const G=screen({t,listW:340,edit,underlayNotes:k>=3?{Bass:ga('Bass'),Chords:ga('Chords'),Arp:ga('Arp')}:{},status,hl:{scale:SCALES.Am,mode:'tint',amt:.5},stray:1});
     const rowY=i=>G.top+20+i*92+38, idx=n=>Object.keys(TRACKS).indexOf(n);
-    let cp=kf(t,[[0,[600,700]],[clicks[0]-.2,[220,rowY(1)]],[clicks[1]-.25,[220,rowY(2)]],[clicks[2]-.25,[220,rowY(3)]],[clicks[3]-.3,[220,rowY(0)]],[clicks[3]+.6,[260,rowY(0)+40]]]);
+    let cp=kfArc(t,[[0,[600,700]],[clicks[0]-.2,[220,rowY(1)]],[clicks[1]-.25,[220,rowY(2)]],[clicks[2]-.25,[220,rowY(3)]],[clicks[3]-.3,[220,rowY(0)]],[clicks[3]+.6,[260,rowY(0)+40]]]);
     // then hover a bass underlay note
     const [bs,,bm]=bass[3]; const hx=G.bx(bs+.4),hy=G.ry(bm)+G.rh/2;
     if(t>clicks[3]+1.5){const p=inout(prog(t,clicks[3]+1.5,clicks[3]+2.6));cp=[lerp(260,hx,p),lerp(rowY(0)+40,hy,p)]}
@@ -255,11 +255,11 @@ function S10(t){ // the real overlay (README screenshot), slow push
 function S11(t){ paper(); // settings: real screenshots
   const half=b(4);
   if(t<half){const im=imgs.gn,w=880,h=w*im.height/im.width,y=kf(t,[[0,90],[half,1080-h-60]]);
-    const p=snappy(prog(t,0,.4));g.save();g.translate(1000+(1-p)*200,0);g.shadowColor='rgba(60,40,20,.35)';g.shadowBlur=50;g.shadowOffsetY=20;
+    const p=snappy(prog(t,0,.4));g.save();g.translate(1000+(1-p)*200,0);g.shadowColor='rgba(0,0,0,.55)';g.shadowBlur=50;g.shadowOffsetY=20;
     rr(0,y,w,h,22);g.fillStyle='#fff';g.fill();g.shadowColor='transparent';g.clip();g.drawImage(im,0,y,w,h);g.restore();
     words('Every colour, style',150,450,t,.15,{size:84});words('and shortcut',150,560,t,.4,{size:84});words('is a setting.',150,670,t,.6,{size:84,italicWords:[2]});}
   else{const lt=t-half,im=imgs.sh,w=900,h=w*im.height/im.width;const x=kf(lt,[[0,-w],[.5,120]],snappy),y=kf(lt,[[0,60],[half,-260]],x=>x);
-    g.save();g.translate(x,y);g.rotate(-.01);g.shadowColor='rgba(60,40,20,.35)';g.shadowBlur=50;g.shadowOffsetY=20;rr(0,0,w,h,22);g.fillStyle='#fff';g.fill();g.shadowColor='transparent';g.clip();g.drawImage(im,0,0,w,h);g.restore();
+    g.save();g.translate(x,y);g.rotate(-.01);g.shadowColor='rgba(0,0,0,.55)';g.shadowBlur=50;g.shadowOffsetY=20;rr(0,0,w,h,22);g.fillStyle='#fff';g.fill();g.shadowColor='transparent';g.clip();g.drawImage(im,0,0,w,h);g.restore();
     words('28 scales,',1150,470,lt,.2,{size:84});words('same list as Logic.',1150,580,lt,.45,{size:84});}
 }
 function S12(t){ // getting started: three quick cuts
@@ -269,7 +269,7 @@ function S12(t){ // getting started: three quick cuts
     const cmd='scripts/install.sh',n=Math.floor(clamp((t-.1)*40/cmd.length)*cmd.length);
     label('$ '+cmd.slice(0,n)+(Math.floor(t*4)%2?'▌':''),x+50,y+120,{size:40,font:MONO,color:'#e6e6e6'});
     ['==> Installing /Applications/BetterPianoRoll.app','==> Launching BetterPianoRoll','','Installed: /Applications/BetterPianoRoll.app','It lives in the menu bar (piano-keys icon).'].forEach((s,i)=>{if(t>.75+i*.08)label(s,x+50,y+190+i*56,{size:32,font:MONO,color:i<2?'#8fd18f':'#bdbdc4'})});
-    tag(t,.1,'1  Install',70,120,'#fff','rgba(212,112,63,.95)');}
+    tag(t,.1,'1  Install',70,120,'#fff','rgba(60,62,70,.95)');}
   else if(t<2*st){const lt=t-st;g.fillStyle='#ececef';g.fillRect(0,0,W,H);
     label('Privacy & Security  ›  Accessibility',300,300,{size:40,weight:700,color:'#1d1d1f'});
     g.fillStyle='#fff';rr(300,370,1320,120,16);g.fill();g.fillStyle='#26211d';rr(330,395,70,70,16);g.fill();pianoIcon(365,430,2,'#fff');
@@ -277,19 +277,19 @@ function S12(t){ // getting started: three quick cuts
     const on=snappy(prog(lt,.5,.75));g.fillStyle=`rgb(${lerp(205,52,on)|0},${lerp(205,199,on)|0},${lerp(210,89,on)|0})`;rr(1480,405,110,50,25);g.fill();
     g.fillStyle='#fff';g.beginPath();g.arc(1505+on*60,430,21,0,7);g.fill();cursor(lerp(1300,1540,snappy(prog(lt,0,.45))),lerp(700,440,snappy(prog(lt,0,.45))),clickDown(lt,[.5]));
     label('No relaunch needed.',300,560,{size:32,color:'#6e6e73'});
-    tag(lt,.05,'2  Allow Accessibility',70,120,'#fff','rgba(212,112,63,.95)');}
-  else{const lt=t-2*st;paper();words('Open a piano roll in Logic.',150,560,lt,.05,{size:110});tag(lt,.05,'3',70,120,'#fff','rgba(212,112,63,.95)');}
+    tag(lt,.05,'2  Allow Accessibility',70,120,'#fff','rgba(60,62,70,.95)');}
+  else{const lt=t-2*st;paper();words('Open a piano roll in Logic.',150,560,lt,.05,{size:110});tag(lt,.05,'3',70,120,'#fff','rgba(60,62,70,.95)');}
 }
 function S13(t){ paper(); // end card
-  g.save();g.translate(160,300);g.globalAlpha=snappy(prog(t,0,.4));g.fillStyle=C.ink;rr(0,0,120,120,28);g.fill();pianoIcon(60,60,3.4,C.paper);g.restore();
+  g.save();g.translate(160,300);g.globalAlpha=snappy(prog(t,0,.4));g.fillStyle='#2c2e34';rr(0,0,120,120,28);g.fill();pianoIcon(60,60,3.4,'#7fd88a');g.restore();
   words('BetterPianoRoll',320,400,t,.1,{size:130,weight:800,stagger:0});
   words('Scale Highlighter + Underlay for Logic Pro.',160,540,t,.5,{size:52,weight:500,color:C.inkSoft,stagger:.05});
   words('Free, open source, and read-only: it never touches your project.',160,620,t,1.0,{size:40,weight:500,color:C.inkSoft,stagger:.04});
-  const p=snappy(prog(t,1.8,2.2));g.save();g.globalAlpha=p;label('github.com/safalbaral/better-piano-roll',160,760,{size:40,font:MONO,weight:500,color:C.terra});g.restore();
+  const p=snappy(prog(t,1.8,2.2));g.save();g.globalAlpha=p;label('github.com/safalbaral/better-piano-roll',160,760,{size:40,font:MONO,weight:500,color:C.accent});g.restore();
 }
 // beat-aligned scene list [startSec, endSec, fn]
-const SCENES=[[0,b(9),S1],[b(9),b(13),S2],[b(13),b(17),S3],[b(17),b(25),S4],[b(25),b(33),S5],[b(33),b(37),S6],[b(37),b(41),S7],
-  [b(41),b(55),S8],[b(55),b(61),S9],[b(61),b(69),S10],[b(69),b(77),S11],[b(77),b(85),S12],[b(85),DUR,S13]];
+const SCENES=[[0,b(9),S1],[b(9),b(13),S2],[b(13),b(17),S3],[b(17),b(25),S4],[b(25),b(33),S5],[b(33),b(41),S6],[b(41),b(45),S7],
+  [b(45),b(59),S8],[b(59),b(65),S9],[b(65),b(73),S10],[b(73),b(81),S11],[b(81),b(89),S12],[b(89),DUR,S13]];
 
 window.render=function(t){
   g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.fillStyle='#000';g.fillRect(0,0,W,H);
@@ -297,11 +297,10 @@ window.render=function(t){
   // handheld drift: tiny, slow
   g.save();g.translate(Math.sin(t*.6)*2.5,Math.cos(t*.43)*2);sc[2](t-sc[0],t);g.restore();
   // hard cuts get a 2-frame flash of paper-white exposure only into S2 and S7 (page turn feel)
-  const ff=prog(t,DUR-1.4,DUR);if(ff>0){g.fillStyle=`rgba(239,229,209,${ff})`;g.fillRect(0,0,W,H)}
+  const ff=prog(t,DUR-1.4,DUR);if(ff>0){g.fillStyle=`rgba(0,0,0,${ff})`;g.fillRect(0,0,W,H)}
   // film grain, gate weave of exposure, vignette
-  g.save();g.globalCompositeOperation='overlay';g.globalAlpha=.11;g.drawImage(grains[Math.floor(t*FPS)%8],0,0,W,H);g.restore();
-  g.save();g.globalCompositeOperation='multiply';g.globalAlpha=.02+.025*rnd(Math.floor(t*FPS));g.fillStyle='#b08850';g.fillRect(0,0,W,H);g.restore();
-  const v=g.createRadialGradient(W/2,H/2,H*.45,W/2,H/2,H*1.1);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(40,25,10,.28)');g.fillStyle=v;g.fillRect(0,0,W,H);
+  g.save();g.globalCompositeOperation='overlay';g.globalAlpha=.055;g.drawImage(grains[Math.floor(t*FPS)%8],0,0,W,H);g.restore();
+    const v=g.createRadialGradient(W/2,H/2,H*.45,W/2,H/2,H*1.1);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.25)');g.fillStyle=v;g.fillRect(0,0,W,H);
 };
-window.ready=document.fonts.load('800 40px Fraunces').then(()=>document.fonts.load('700 40px Caveat')).then(()=>Promise.all(Object.values(imgs).map(i=>i.decode())));
+window.ready=document.fonts.load('800 40px Bricolage').then(()=>document.fonts.load('700 40px Caveat')).then(()=>Promise.all(Object.values(imgs).map(i=>i.decode())));
 </script></body></html>
