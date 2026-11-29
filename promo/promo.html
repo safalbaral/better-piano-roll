@@ -1,0 +1,355 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:Fraunces;src:url(fonts/fraunces.woff2) format('woff2');font-weight:100 900}
+@font-face{font-family:Caveat;src:url(fonts/caveat.woff2) format('woff2');font-weight:400 700}
+html,body{margin:0;background:#000;overflow:hidden}
+canvas{display:block}
+</style></head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script>
+const W=1920,H=1080,FPS=30,DUR=62;
+const cv=document.getElementById('c'),g=cv.getContext('2d');
+
+// ---------- palette ----------
+const C={
+  paper:'#f2e8d5', paper2:'#eadcc2', ink:'#2e2823', inkSoft:'#6b5f53',
+  sage:'#7dbb72', terra:'#d8774f', mustard:'#e3b04b', blue:'#7088c4', teal:'#4fa39a', rose:'#c97a72',
+  rollBg:'#2a2b30', rowW:'#313339', rowB:'#26272c'
+};
+
+// ---------- helpers ----------
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+const eout=t=>1-Math.pow(1-t,3);
+const back=t=>{const c1=1.9,c3=c1+1;return 1+c3*Math.pow(t-1,3)+c1*Math.pow(t-1,2)};
+const prog=(t,a,b)=>clamp((t-a)/(b-a));
+function rnd(seed){let x=Math.sin(seed*127.1+311.7)*43758.5453;return x-Math.floor(x)}
+// "boil": hand-animated jitter at 8 fps
+function boil(t,id,amt=1.4){const f=Math.floor(t*8);return[(rnd(f*13+id)-.5)*2*amt,(rnd(f*7+id*3)-.5)*2*amt,(rnd(f*5+id*11)-.5)*0.012*amt]}
+function rr(x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
+
+// text: pop in with bounce + boil
+function txt(s,x,y,o){
+  const {t,t0=0,size=60,font='Caveat',weight=700,color=C.ink,align='left',id=1,dur=.45,rot=0,alpha=1,typed=false}=o;
+  const p=prog(t,t0,t0+dur); if(p<=0||alpha<=0)return;
+  const [jx,jy,jr]=boil(t,id);
+  g.save(); g.globalAlpha*=alpha*clamp(p*3);
+  g.translate(x+jx,y+jy); g.rotate(rot+jr);
+  const sc=typed?1:back(p); g.scale(sc,sc);
+  g.font=`${weight} ${size}px ${font}`; g.fillStyle=color; g.textAlign=align; g.textBaseline='middle';
+  let str=s; if(typed){const n=Math.floor(clamp((t-t0)/(s.length*0.035))*s.length);str=s.slice(0,n)}
+  g.fillText(str,0,0); g.restore();
+}
+// wobbly hand-drawn line
+function squiggle(x1,y1,x2,t,t0,color,id=0,w=6,dur=.5){
+  const p=eout(prog(t,t0,t0+dur)); if(p<=0)return;
+  const f=Math.floor(t*8);
+  g.save(); g.strokeStyle=color; g.lineWidth=w; g.lineCap='round'; g.beginPath();
+  const n=40, xe=lerp(x1,x2,p);
+  for(let i=0;i<=n;i++){const x=lerp(x1,xe,i/n);const y=y1+Math.sin(i*.9+id)*4+(rnd(f+i+id)-.5)*2; i?g.lineTo(x,y):g.moveTo(x,y)}
+  g.stroke(); g.restore();
+}
+function sparkle(x,y,s,t,t0,color,id=0){
+  const p=prog(t,t0,t0+.5); if(p<=0)return;
+  const life=1-prog(t,t0+1.2,t0+1.8); if(life<=0)return;
+  const sc=back(p)*s*(1+.08*Math.sin(t*9+id));
+  g.save(); g.translate(x,y); g.rotate(t*1.5+id); g.scale(sc,sc); g.globalAlpha*=life;
+  g.fillStyle=color; g.beginPath();
+  for(let i=0;i<8;i++){const a=i*Math.PI/4,r=i%2?7:22;g.lineTo(Math.cos(a)*r,Math.sin(a)*r)}
+  g.closePath(); g.fill(); g.restore();
+}
+function keycap(x,y,label,t,t0,pressAt=[],w=78){
+  const p=prog(t,t0,t0+.35); if(p<=0)return;
+  let press=0; for(const pa of pressAt){const q=t-pa; if(q>=0&&q<.25)press=Math.max(press,Math.sin(q/.25*Math.PI))}
+  const [jx,jy]=boil(t,x,1);
+  g.save(); g.translate(x+jx,y+jy+press*7); const sc=back(p); g.scale(sc,sc);
+  g.fillStyle='rgba(60,40,20,.25)'; rr(-w/2,-36+12-press*7,w,74,16); g.fill();
+  g.fillStyle='#fbf6ec'; g.strokeStyle=C.ink; g.lineWidth=3.5; rr(-w/2,-38,w,72,16); g.fill(); g.stroke();
+  g.fillStyle=C.ink; g.font='600 38px Inter, sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(label,0,-2);
+  g.restore();
+}
+function chip(x,y,label,t,t0,{fill='#fbf6ec',color=C.ink,size=34,active=false,id=0}={}){
+  const p=prog(t,t0,t0+.4); if(p<=0)return 0;
+  g.save(); g.font=`700 ${size}px Caveat`; const w=g.measureText(label).width+44,h=size+24;
+  const [jx,jy,jr]=boil(t,id+50,1);
+  g.translate(x+jx,y+jy); g.rotate(jr); const sc=back(p)*(active?1.08:1); g.scale(sc,sc);
+  g.fillStyle='rgba(60,40,20,.18)'; rr(-w/2+4,-h/2+6,w,h,h/2); g.fill();
+  g.fillStyle=active?fill:'#fbf6ec'; g.strokeStyle=C.ink; g.lineWidth=3; rr(-w/2,-h/2,w,h,h/2); g.fill(); g.stroke();
+  g.fillStyle=active?'#fff':color; g.textAlign='center'; g.textBaseline='middle'; g.fillText(label,0,2);
+  g.restore(); return w;
+}
+function tape(x,y,rot,w=150){g.save();g.translate(x,y);g.rotate(rot);g.fillStyle='rgba(235,215,160,.75)';g.fillRect(-w/2,-20,w,40);
+  g.fillStyle='rgba(255,255,255,.18)';for(let i=0;i<6;i++)g.fillRect(-w/2+i*w/6,-20,2,40);g.restore()}
+function cursor(x,y){g.save();g.translate(x,y);g.fillStyle='#111';g.strokeStyle='#fff';g.lineWidth=2.5;g.beginPath();
+  g.moveTo(0,0);g.lineTo(0,34);g.lineTo(8,26);g.lineTo(14,40);g.lineTo(20,37);g.lineTo(14,24);g.lineTo(25,24);g.closePath();g.stroke();g.fill();g.restore()}
+
+// ---------- music data (A minor: Am F C G) ----------
+const LO=43,HI=81, BEATS=16;
+const lead=[[0,1,76],[1,.5,74],[1.5,.5,72],[2,1.5,69],[3.5,.5,72],[4,1,77],[5,1,76],[6,.5,74],[6.5,.5,72],[7,1,69],
+  [8,1.5,72],[9.5,.5,74],[10,1,76],[11,1,79],[12,1,78],[13,1,74],[14,2,71]];
+const roots=[45,53,48,43], triads=[[57,60,64],[57,60,65],[55,60,64],[55,59,62]];
+const bass=[],chords=[],arp=[];
+roots.forEach((r,b)=>{bass.push([b*4,1.5,r],[b*4+2,1,r],[b*4+3,.5,r+12]);
+  triads[b].forEach(n=>chords.push([b*4,3.75,n]));
+  const tt=triads[b].map(n=>n+12);[0,1,2,1].forEach((k,i)=>arp.push([b*4+i+.5,.5,tt[k]]));});
+const underlayTracks=[{name:'Bass',notes:bass,col:C.teal},{name:'Chords',notes:chords,col:C.rose},{name:'Arp',notes:arp,col:C.blue}];
+const BLACK=new Set([1,3,6,8,10]);
+const SCALES={Am:{root:9,pcs:[9,11,0,2,4,5,7]},Dd:{root:2,pcs:[2,4,5,7,9,11,0]}};
+
+// piano roll renderer
+// opts: x,y,w,h, hl {scale, mode:'tint'|'dim'|'root', amt, sweep}, leadReveal, underlay notes:[alpha per track], underlayStyle, fixNote(0..1), oddGlow
+function roll(o){
+  const {x,y,w,h}=o, kw=70, rows=HI-LO+1, rh=h/rows, gx=x+kw, gw=w-kw, bw=gw/BEATS;
+  const ry=m=>y+(HI-m)*rh;
+  g.save(); rr(x,y,w,h,14); g.clip();
+  g.fillStyle=C.rollBg; g.fillRect(x,y,w,h);
+  for(let m=LO;m<=HI;m++){g.fillStyle=BLACK.has(m%12)?C.rowB:C.rowW; g.fillRect(gx,ry(m)+.5,gw,rh-1)}
+  // highlight
+  const hl=o.hl;
+  if(hl&&hl.amt>0){
+    for(let m=LO;m<=HI;m++){
+      const pc=m%12, inS=hl.scale.pcs.includes(pc), isR=pc===hl.scale.root;
+      const sweep=clamp((hl.sweep-(HI-m)/rows*0.6)*3); if(sweep<=0)continue;
+      const a=hl.amt*sweep;
+      let col=null;
+      if(hl.mode==='tint'){ if(isR)col=`rgba(150,110,60,${.55*a})`; else if(inS)col=`rgba(95,130,180,${.38*a})`; }
+      else if(hl.mode==='dim'){ if(!inS)col=`rgba(5,5,8,${.6*a})`; else if(isR)col=`rgba(150,110,60,${.45*a})`; else col=`rgba(255,255,255,${.04*a})`}
+      else if(hl.mode==='root'){ if(isR)col=`rgba(170,120,60,${.6*a})`}
+      if(col){g.fillStyle=col; g.fillRect(gx,ry(m)+.5,gw*clamp(sweep*1.2),rh-1)}
+    }
+  }
+  // grid
+  for(let b=0;b<=BEATS;b++){g.fillStyle=b%4===0?'rgba(255,255,255,.16)':'rgba(255,255,255,.05)';g.fillRect(gx+b*bw,y,b%4===0?2:1,h)}
+  // underlay notes
+  const style=o.underlayStyle||'soft';
+  (o.underlayNotes||[]).forEach((ga,i)=>{ if(ga<=0)return; const tr=underlayTracks[i];
+    tr.notes.forEach(([s,l,m],k)=>{ const ap=clamp(ga*1.6-k/tr.notes.length*.6); if(ap<=0)return;
+      const nx=gx+s*bw+1, ny=ry(m)+1.5, nw=l*bw-3, nh=rh-3;
+      g.globalAlpha=ap; rr(nx,ny,nw,nh,4);
+      if(style==='soft'){g.fillStyle=tr.col;g.globalAlpha=ap*.72;g.fill()}
+      else if(style==='outlined'){g.fillStyle=tr.col;g.globalAlpha=ap*.18;g.fill();g.globalAlpha=ap*.9;g.strokeStyle=tr.col;g.lineWidth=2;g.stroke()}
+      else {g.globalAlpha=ap*.95;g.strokeStyle=tr.col;g.lineWidth=2.5;g.stroke()}
+      g.globalAlpha=1; });
+  });
+  // lead notes
+  const rev=o.leadReveal??1;
+  lead.forEach(([s,l,m],k)=>{
+    const p=clamp(rev*lead.length*1.15-k); if(p<=0)return;
+    let mm=m; if(m===78&&o.fixNote)mm=lerp(78,79,ease(o.fixNote));
+    const nx=gx+s*bw+1, nw=(l*bw-3)*eout(p), ny=ry(mm)+1, nh=rh-2;
+    const odd=(m===78&&o.oddGlow)?o.oddGlow:0;
+    if(odd){g.fillStyle=`rgba(255,120,90,${.35*odd})`;rr(nx-8,ny-8,nw+16,nh+16,10);g.fill()}
+    g.fillStyle=odd?`rgb(${lerp(110,240,odd)|0},${lerp(205,120,odd)|0},${lerp(115,95,odd)|0})`:'#6fd07c';
+    rr(nx,ny,nw,nh,4); g.fill(); g.fillStyle='rgba(255,255,255,.25)'; g.fillRect(nx+2,ny+1,Math.max(0,nw-4),2);
+  });
+  // keyboard
+  g.fillStyle='#ecebe7'; g.fillRect(x,y,kw,h);
+  for(let m=LO;m<=HI;m++){ if(BLACK.has(m%12)){g.fillStyle='#1b1b1d';rr(x,ry(m)+1,kw*.62,rh-2,2);g.fill()}
+    if(m%12===0||m%12===5){g.fillStyle='rgba(0,0,0,.25)';g.fillRect(x,ry(m)+rh-1,kw,1)}
+    if(hl&&hl.amt>0&&hl.keys&&hl.scale.pcs.includes(m%12)){g.fillStyle=(m%12===hl.scale.root)?C.terra:'rgba(95,130,200,.9)';g.beginPath();g.arc(x+kw-10,ry(m)+rh/2,4*hl.amt,0,7);g.fill()}
+  }
+  g.fillStyle='rgba(0,0,0,.35)';g.fillRect(x+kw-1,y,2,h);
+  g.restore();
+  return {gx,gw,bw,rh,ry};
+}
+// polaroid-ish frame around a roll
+function frame(x,y,w,h,rot,fn,{pad=18,tapes=true}={}){
+  g.save(); g.translate(x+w/2,y+h/2); g.rotate(rot); g.translate(-w/2,-h/2);
+  g.fillStyle='rgba(70,45,20,.22)'; rr(-pad+10,-pad+16,w+pad*2,h+pad*2,18); g.fill();
+  g.fillStyle='#fbf7ee'; rr(-pad,-pad,w+pad*2,h+pad*2,18); g.fill();
+  const r=fn(0,0); if(tapes){tape(40,-pad,-.25);tape(w-40,-pad,.22)} g.restore(); return r;
+}
+
+// ---------- static textures ----------
+const paperTex=document.createElement('canvas');paperTex.width=W;paperTex.height=H;
+(function(){const p=paperTex.getContext('2d');p.fillStyle=C.paper;p.fillRect(0,0,W,H);
+  for(let i=0;i<900;i++){const x=rnd(i)*W,y=rnd(i+.5)*H,r=20+rnd(i+.2)*140;p.fillStyle=`rgba(${rnd(i+.3)>.5?'180,150,100':'255,250,240'},${.03*rnd(i+.7)})`;p.beginPath();p.arc(x,y,r,0,7);p.fill()}
+  p.strokeStyle='rgba(120,95,60,.07)';p.lineWidth=1;for(let i=0;i<1400;i++){const x=rnd(i*3)*W,y=rnd(i*5)*H,a=rnd(i*7)*6.28,l=6+rnd(i*9)*22;p.beginPath();p.moveTo(x,y);p.lineTo(x+Math.cos(a)*l,y+Math.sin(a)*l);p.stroke()}
+  const v=p.createRadialGradient(W/2,H/2,H*.35,W/2,H/2,H*1.05);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(90,55,20,.32)');p.fillStyle=v;p.fillRect(0,0,W,H);})();
+const grains=[];for(let k=0;k<8;k++){const c=document.createElement('canvas');c.width=W/2;c.height=H/2;const p=c.getContext('2d');const d=p.createImageData(W/2,H/2);
+  for(let i=0;i<d.data.length;i+=4){const v=Math.random()*255;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255}p.putImageData(d,0,0);grains.push(c)}
+const imgs={};['settings-scale-highlighter','settings-underlay'].forEach(n=>{const i=new Image();i.src='../docs/images/'+n+'.png';imgs[n]=i});
+
+// ---------- scenes ----------
+// each: [start,end,fn(localT, absT)]
+const ROLL={x:110,y:170,w:1080,h:760};
+function sceneHook(t){
+  txt("you're in Logic, writing a melody…",110,95,{t,t0:.2,size:66,id:1,typed:true});
+  frame(ROLL.x,ROLL.y,ROLL.w,ROLL.h,-.012,(x,y)=>roll({x,y,w:ROLL.w,h:ROLL.h,leadReveal:prog(t,.5,2.6),oddGlow:ease(prog(t,3,3.5))}));
+  // question
+  txt("…wait.",1460,330,{t,t0:3,size:96,id:2,rot:.05});
+  txt("is that note",1480,460,{t,t0:3.5,size:84,id:3,rot:-.03});
+  txt("even in key?",1490,560,{t,t0:3.8,size:84,id:4,rot:.02,color:C.terra});
+  squiggle(1290,615,1700,t,4.2,C.terra,1);
+  // bobbing ? over note (beat 12, midi 78)
+  const bw=(ROLL.w-70)/16, rh=ROLL.h/(HI-LO+1);
+  const nx=ROLL.x+70+12*bw+bw/2, ny=ROLL.y+(HI-78)*rh;
+  if(t>3.2){g.save();g.globalAlpha=clamp((t-3.2)*3);g.translate(nx,ny-55+Math.sin(t*6)*8);g.rotate(Math.sin(t*4)*.15);
+    g.font='700 90px Caveat';g.fillStyle=C.terra;g.textAlign='center';g.textBaseline='middle';g.fillText('?',0,0);g.restore()}
+}
+function sceneTitle(t){
+  // doodle keyboard
+  const kx=W/2-160,ky=250; const p=back(prog(t,.1,.6));
+  g.save();g.translate(W/2,ky+60);g.scale(p,p);g.rotate(Math.sin(t*3)*.03);g.translate(-W/2,-(ky+60));
+  g.fillStyle='#fbf6ec';g.strokeStyle=C.ink;g.lineWidth=5;rr(kx,ky,320,130,18);g.fill();g.stroke();
+  for(let i=1;i<7;i++){g.beginPath();g.moveTo(kx+i*320/7,ky+4);g.lineTo(kx+i*320/7,ky+126);g.stroke()}
+  [1,2,4,5,6].forEach((i,k)=>{const bounce=Math.max(0,Math.sin(t*6-k*.8))*8;g.fillStyle=C.ink;rr(kx+i*320/7-15,ky-2+bounce,30,74,6);g.fill()});
+  g.restore();
+  txt('BetterPianoRoll',W/2,500,{t,t0:.4,size:150,font:'Fraunces',weight:800,align:'center',id:10,dur:.6});
+  txt('a tiny menu-bar helper for Logic Pro\'s piano roll',W/2,620,{t,t0:1.1,size:64,align:'center',id:11,color:C.inkSoft,typed:true});
+  chip(W/2-230,760,'✦ Scale Highlighter',t,2.6,{id:1,size:44});
+  chip(W/2+230,760,'✦ Underlay',t,2.9,{id:2,size:44});
+  sparkle(W/2+560,420,1.2,t,.9,C.mustard,1); sparkle(W/2-590,560,.9,t,1.2,C.sage,2); sparkle(W/2+520,640,.7,t,1.5,C.terra,3);
+}
+function sceneScale(t){
+  // timeline (local): 0 title, .8 sweep A min, 3 fix note, 5.6 key change, 8.6 modes, 12 shortcut
+  txt('1.',110,95,{t,t0:0,size:70,font:'Fraunces',weight:800,id:20,color:C.terra});
+  txt('Scale Highlighter',190,95,{t,t0:.1,size:70,font:'Fraunces',weight:800,id:21});
+  const keyChange=ease(prog(t,5.8,6.6));
+  const scale=keyChange<.5?SCALES.Am:SCALES.Dd;
+  let mode='tint'; if(t>9)mode='dim'; if(t>10.4)mode='root'; if(t>11.8)mode='tint';
+  let amt=1; if(keyChange>0&&keyChange<1)amt=Math.abs(keyChange-.5)*2;
+  // shortcut toggling
+  if(t>12.8&&t<13.4)amt=0; else if(t>13.4&&t<13.9)amt=ease(prog(t,13.4,13.7));
+  const sweep=prog(t,.8,2.2);
+  frame(ROLL.x,ROLL.y,ROLL.w,ROLL.h,.01,(x,y)=>roll({x,y,w:ROLL.w,h:ROLL.h,hl:{scale,mode,amt,sweep,keys:true},fixNote:prog(t,3.4,3.9),oddGlow:t<3.4?.8*(1-prog(t,3.3,3.4)):0}));
+  // badge
+  const lbl=scale===SCALES.Am?'♪ A Natural Minor':'♪ D Dorian';
+  chip(650,ROLL.y+ROLL.h+75,lbl+'  · from Logic\'s Scale Quantize',t,1.6,{id:5,size:38,active:keyChange>.5&&keyChange<1,fill:C.terra});
+  // right column captions
+  const RX=1290;
+  if(t<5.6){
+    txt('in-key rows light up.',RX,300,{t,t0:1.2,size:60,id:30});
+    txt('roots glow orange.',RX,380,{t,t0:1.6,size:60,id:31,color:C.terra});
+    txt('that stray F♯?',RX,520,{t,t0:2.8,size:56,id:32,color:C.inkSoft});
+    txt('drag it home →',RX,595,{t,t0:3.3,size:56,id:33,color:C.inkSoft});
+    sparkle(RX+380,595,.8,t,3.9,C.sage,4);
+  } else if(t<8.8){
+    txt('change the scale in Logic…',RX,300,{t,t0:5.7,size:58,id:34});
+    txt('…it just follows along.',RX,380,{t,t0:6.4,size:58,id:35,color:C.terra});
+    txt('(28 scales, same list as Logic)',RX,500,{t,t0:7.2,size:44,id:36,color:C.inkSoft});
+  } else if(t<12.2){
+    txt('pick your vibe',RX,300,{t,t0:8.9,size:62,id:37});
+    chip(RX+70,420,'Tint',t,9,{id:7,active:mode==='tint',fill:C.blue});
+    chip(RX+210,420,'Dim',t,9.1,{id:8,active:mode==='dim',fill:C.ink});
+    chip(RX+380,420,'Root only',t,9.2,{id:9,active:mode==='root',fill:C.terra});
+  } else {
+    txt('flick it on & off',RX,300,{t,t0:12.2,size:60,id:38});
+    keycap(RX+45,430,'⌃',t,12.3,[12.75,13.35]);keycap(RX+140,430,'⌥',t,12.4,[12.75,13.35]);keycap(RX+235,430,'⌘',t,12.5,[12.75,13.35]);keycap(RX+330,430,'O',t,12.6,[12.75,13.35]);
+  }
+}
+function sceneUnderlay(t){
+  // 0 title, 1.2 "only one region", 3 learn tracks, 6.2 underlay notes appear, 9.4 hover, 12 styles, 14.4 shortcut
+  txt('2.',110,95,{t,t0:0,size:70,font:'Fraunces',weight:800,id:40,color:C.teal});
+  txt('Underlay',190,95,{t,t0:.1,size:70,font:'Fraunces',weight:800,id:41});
+  const gA=[0,1,2].map(i=>prog(t,6.2+i*.35,7.4+i*.35));
+  let style='soft'; if(t>12.6)style='outlined'; if(t>13.6)style='hollow'; if(t>14.6)style='soft';
+  let vis=1; if(t>15.7&&t<16.2)vis=0;
+  const solo=(t>10.2&&t<11.9)?1:0;
+  const underlayNotes=gA.map((a,i)=>a*vis*(solo&&i!==0?.15:1));
+  const R=frame(ROLL.x,ROLL.y,ROLL.w,ROLL.h,-.008,(x,y)=>roll({x,y,w:ROLL.w,h:ROLL.h,underlayNotes,underlayStyle:style,hl:{scale:SCALES.Am,mode:'tint',amt:.55,sweep:1},fixNote:1}));
+  const RX=1290;
+  if(t<6.1){
+    txt('Logic shows one region',RX,280,{t,t0:1.1,size:58,id:50});
+    txt('at a time. so this app…',RX,350,{t,t0:1.5,size:58,id:51});
+    txt('learns as you go ✎',RX,450,{t,t0:2.6,size:66,id:52,color:C.teal});
+    // learned chips
+    underlayTracks.forEach((tr,i)=>{const t0=3.4+i*.6;
+      chip(RX+130,580+i*95,(t>t0+.35?'✓ ':'· ')+tr.name+' learned',t,t0,{id:60+i,active:t>t0+.35,fill:tr.col,size:40});
+      sparkle(RX+330,580+i*95,.6,t,t0+.35,C.mustard,i+10);});
+  } else if(t<9.3){
+    txt('now edit your lead…',RX,300,{t,t0:6.2,size:60,id:53});
+    txt('…and see everyone else',RX,380,{t,t0:6.8,size:60,id:54,color:C.teal});
+    txt('lined up in time ♫',RX,455,{t,t0:7.3,size:60,id:55,color:C.teal});
+  } else if(t<12.4){
+    txt('rest on an underlay note',RX,300,{t,t0:9.4,size:60,id:56});
+    txt('to see whose it is',RX,375,{t,t0:9.7,size:60,id:57});
+    txt('⌥-click to solo a track',RX,490,{t,t0:10.2,size:48,id:58,color:C.inkSoft});
+  } else if(t<15.3){
+    txt('three styles',RX,300,{t,t0:12.5,size:62,id:59});
+    chip(RX+80,420,'Soft',t,12.55,{id:11,active:style==='soft',fill:C.teal});
+    chip(RX+230,420,'Outlined',t,12.65,{id:12,active:style==='outlined',fill:C.teal});
+    chip(RX+400,420,'Hollow',t,12.75,{id:13,active:style==='hollow',fill:C.teal});
+  } else {
+    txt('hide underlay notes anytime',RX,300,{t,t0:15.3,size:60,id:61});
+    keycap(RX+45,430,'⌃',t,15.4,[15.75,16.25]);keycap(RX+140,430,'⌥',t,15.5,[15.75,16.25]);keycap(RX+235,430,'G',t,15.6,[15.75,16.25]);
+  }
+  // hover cursor & tooltip (bass note at beat 4, midi 53)
+  if(t>9.2&&t<12.3){
+    const bw=(ROLL.w-70)/16, rh=ROLL.h/(HI-LO+1);
+    const tx=ROLL.x+70+4.6*bw, ty=ROLL.y+(HI-53)*rh+rh/2;
+    const p=ease(prog(t,9.2,9.9)); const cx=lerp(1240,tx,p), cy=lerp(1000,ty,p);
+    if(t>9.95){const q=back(prog(t,9.95,10.25));g.save();g.translate(tx+26,ty-58);g.scale(q,q);
+      g.fillStyle='rgba(30,30,34,.92)';rr(0,-26,150,52,10);g.fill();g.fillStyle=C.teal;g.beginPath();g.arc(28,0,10,0,7);g.fill();
+      g.fillStyle='#fff';g.font='600 28px Inter';g.textBaseline='middle';g.fillText('Bass',48,1);g.restore()}
+    cursor(cx,cy);
+  }
+}
+function sceneHowTo(t){
+  txt('getting started',W/2,110,{t,t0:0,size:84,font:'Fraunces',weight:800,align:'center',id:70});
+  squiggle(W/2-260,165,W/2+260,t,.3,C.mustard,2,8);
+  const steps=[['1','install it','scripts/install.sh',C.sage],['2','grant Accessibility','one click, no relaunch',C.mustard],['3','open a piano roll','…that\'s it. really.',C.terra]];
+  steps.forEach(([n,a,b,col],i)=>{const t0=.6+i*.9, x=330+i*630, y=470, p=back(prog(t,t0,t0+.5)); if(p<=0)return;
+    const [jx,jy,jr]=boil(t,80+i,1.2);
+    g.save();g.translate(x+jx,y+jy);g.rotate((i-1)*.035+jr);g.scale(p,p);
+    g.fillStyle='rgba(70,45,20,.2)';rr(-250,-200,510,420,24);g.fill();
+    g.fillStyle='#fbf6ec';g.strokeStyle=C.ink;g.lineWidth=4;rr(-260,-210,510,410,24);g.fill();g.stroke();
+    g.fillStyle=col;g.beginPath();g.arc(0,-110,58,0,7);g.fill();g.stroke();
+    g.fillStyle=C.ink;g.font='800 70px Fraunces';g.textAlign='center';g.textBaseline='middle';g.fillText(n,0,-106);
+    g.font='700 56px Caveat';g.fillText(a,0,10);
+    g.font=i===0?'500 34px "JetBrains Mono"':'700 42px Caveat';g.fillStyle=C.inkSoft;g.fillText(b,0,90);
+    g.restore();});
+  txt('then tweak everything in Settings  ↓',W/2,860,{t,t0:3.6,size:58,align:'center',id:71,color:C.inkSoft});
+}
+function sceneSettings(t){
+  txt('everything\'s tweakable',W/2,95,{t,t0:0,size:80,font:'Fraunces',weight:800,align:'center',id:90});
+  [['settings-scale-highlighter',-.05,600,.2],['settings-underlay',.045,1320,.6]].forEach(([n,rot,cx,t0],i)=>{
+    const im=imgs[n]; if(!im.complete)return; const p=back(prog(t,t0,t0+.6)); if(p<=0)return;
+    const dh=760, dw=im.width/im.height*dh, sy=Math.min(1,(t-t0)*.06); // slow scroll feel
+    const [jx,jy]=boil(t,95+i,1);
+    g.save();g.translate(cx+jx,610+jy+(1-p)*200);g.rotate(rot+Math.sin(t*.8+i)*.01);g.scale(p,p);
+    g.fillStyle='rgba(70,45,20,.25)';rr(-dw/2-12,-dh/2-2,dw+44,dh+44,26);g.fill();
+    g.fillStyle='#fbf7ee';rr(-dw/2-22,-dh/2-22,dw+44,dh+44,26);g.fill();
+    g.beginPath();rr(-dw/2,-dh/2,dw,dh,14);g.clip();
+    const sh=im.height*.78; g.drawImage(im,0,sy*(im.height-sh),im.width,sh,-dw/2,-dh/2,dw,dh);
+    g.restore(); tape(cx,610-dh/2-22,rot*2);});
+  txt('live',150,430,{t,t0:1.4,size:58,id:91,rot:-.12,color:C.terra,align:'center'});
+  txt('previews ✦',150,495,{t,t0:1.5,size:58,id:93,rot:-.12,color:C.terra,align:'center'});
+  txt('colours',1775,640,{t,t0:1.9,size:58,id:92,rot:.1,color:C.teal,align:'center'});
+  txt('per track',1775,705,{t,t0:2,size:58,id:94,rot:.1,color:C.teal,align:'center'});
+}
+function sceneOutro(t){
+  const lines=[['read-only. it never touches your project.',C.ink],['nothing leaves your Mac.',C.ink],['free & open source.',C.terra]];
+  if(t<4.2){lines.forEach(([s,c],i)=>txt(s,W/2,360+i*130,{t,t0:.2+i*.9,size:76,align:'center',id:100+i,color:c}));
+    sparkle(W/2+560,620,1,t,2.2,C.mustard,7);}
+  else{
+    const p=back(prog(t,4.3,4.9));
+    txt('BetterPianoRoll',W/2,430,{t,t0:4.3,size:150,font:'Fraunces',weight:800,align:'center',id:110,dur:.6});
+    txt('for Logic Pro  ·  macOS 13+',W/2,560,{t,t0:4.8,size:60,align:'center',id:111,color:C.inkSoft});
+    chip(W/2,700,'github.com/safalbaral/better-piano-roll',t,5.3,{id:20,size:44,active:true,fill:C.ink});
+    sparkle(W/2-600,340,1,t,5,C.sage,8);sparkle(W/2+620,500,.8,t,5.3,C.terra,9);sparkle(W/2+480,300,.6,t,5.6,C.mustard,10);
+  }
+}
+const SCENES=[[0,6,sceneHook],[6,10.5,sceneTitle],[10.5,25,sceneScale],[25,41.8,sceneUnderlay],[41.8,47.4,sceneHowTo],[47.4,53,sceneSettings],[53,62,sceneOutro]];
+
+window.render=function(t){
+  g.setTransform(1,0,0,1,0,0); g.globalAlpha=1;
+  // subtle camera drift
+  g.drawImage(paperTex,0,0);
+  const sh=[Math.sin(t*.7)*3,Math.cos(t*.5)*2];
+  for(const [a,b,fn] of SCENES){ if(t<a-.01||t>b+.4)continue;
+    const fin=prog(t,a,a+.35), fout=1-prog(t,b-.05,b+.3);
+    const al=Math.min(fin,fout); if(al<=0)continue;
+    g.save(); g.globalAlpha=al; g.translate(sh[0],sh[1]+(1-fin)*30-(1-fout)*30); fn(t-a,t); g.restore(); }
+  // final fade
+  const ff=prog(t,DUR-1.2,DUR); if(ff>0){g.fillStyle=`rgba(242,232,213,${ff})`;g.fillRect(0,0,W,H)}
+  // grain + flicker
+  g.save(); g.globalCompositeOperation='overlay'; g.globalAlpha=.16; g.imageSmoothingEnabled=false;
+  g.drawImage(grains[Math.floor(t*FPS)%grains.length],0,0,W,H); g.restore();
+  g.save(); g.globalCompositeOperation='multiply'; g.globalAlpha=.03+.03*rnd(Math.floor(t*FPS)); g.fillStyle='#b08850'; g.fillRect(0,0,W,H); g.restore();
+};
+window.ready=document.fonts.load('800 40px Fraunces').then(()=>document.fonts.load('700 40px Caveat')).then(()=>Promise.all(Object.values(imgs).map(i=>i.decode())));
+</script></body></html>
