@@ -68,8 +68,8 @@ public struct ShortcutSetting: Codable, Hashable, Sendable {
     public var keyCode: UInt16
     public var modifiers: UInt8
     public init(keyCode: UInt16, modifiers: UInt8) { self.keyCode = keyCode; self.modifiers = modifiers }
-    /// ⌃⌥⌘O (kVK_ANSI_O = 0x1F).
-    public static let defaultToggle = ShortcutSetting(keyCode: 0x1F, modifiers: 1 | 2 | 8)
+    /// ⌃⌥⌘S (kVK_ANSI_S = 0x01).
+    public static let defaultToggle = ShortcutSetting(keyCode: 0x01, modifiers: 1 | 2 | 8)
 }
 
 /// A key + scale remembered from Logic.

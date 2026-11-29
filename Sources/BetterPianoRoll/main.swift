@@ -11,7 +11,7 @@
 //   --diagnose      print both features' status and the current snapshot every second
 //   --show-settings open the settings window at launch
 //   --settings-tab T open the settings window on a tab at launch: scale, underlay or general
-//   --style S       set the underlay style at launch: soft, outlined or hollow
+//   --style S       set the underlay style at launch: filled, framed or outline
 
 import AppKit
 

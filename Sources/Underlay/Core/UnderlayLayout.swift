@@ -22,21 +22,21 @@ public struct UnderlayAppearance: Equatable, Sendable {
     /// translucent, so real (opaque) notes always read as stronger.
     public func fill(for c: RGBAColor) -> RGBAColor? {
         switch style {
-        case .soft: return c.withAlpha(0.62 * strength)
-        case .outlined: return c.withAlpha(0.12 * strength)
-        case .hollow: return nil
+        case .filled: return c.withAlpha(0.62 * strength)
+        case .framed: return c.withAlpha(0.12 * strength)
+        case .outline: return nil
         }
     }
 
     public func stroke(for c: RGBAColor) -> RGBAColor? {
         switch style {
-        case .soft: return nil
-        case .outlined: return c.withAlpha(0.85 * strength)
-        case .hollow: return c.withAlpha(0.95 * strength)
+        case .filled: return nil
+        case .framed: return c.withAlpha(0.85 * strength)
+        case .outline: return c.withAlpha(0.95 * strength)
         }
     }
 
-    public var lineWidth: CGFloat { style == .hollow ? 1.25 : 1 }
+    public var lineWidth: CGFloat { style == .outline ? 1.25 : 1 }
 }
 
 /// A track to show in the underlay.

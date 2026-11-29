@@ -45,7 +45,7 @@ final class IndexTests: XCTestCase {
 final class LayoutTests: XCTestCase {
     let g = makeGeometry()   // grid x 100...900, beats 0...20 visible, 64 beats total
 
-    func input(tracks: [(String, [StoredNote])], real: [NoteRect] = [], style: UnderlayStyle = .soft,
+    func input(tracks: [(String, [StoredNote])], real: [NoteRect] = [], style: UnderlayStyle = .filled,
                origin: CGPoint = CGPoint(x: 60, y: 50)) -> UnderlayLayoutInput {
         let inputs = tracks.enumerated().map { i, t in
             UnderlayTrackInput(id: "\(i)|\(t.0)", name: t.0, color: UnderlayPalette.colors[i],
@@ -117,13 +117,13 @@ final class LayoutTests: XCTestCase {
             XCTAssertLessThan(a.fill(for: c)?.alpha ?? 0, 0.7, "\(style)")
             XCTAssertLessThan(a.stroke(for: c)?.alpha ?? 0, 1, "\(style)")
         }
-        let soft = UnderlayAppearance(style: .soft, strength: 0.6), outlined = UnderlayAppearance(style: .outlined, strength: 0.6),
-            hollow = UnderlayAppearance(style: .hollow, strength: 0.6)
+        let filled = UnderlayAppearance(style: .filled, strength: 0.6), framed = UnderlayAppearance(style: .framed, strength: 0.6),
+            outline = UnderlayAppearance(style: .outline, strength: 0.6)
         let c = RGBAColor(hex: 0x00FF00)
-        XCTAssertNil(soft.stroke(for: c))
-        XCTAssertNotNil(outlined.stroke(for: c))
-        XCTAssertLessThan(outlined.fill(for: c)!.alpha, soft.fill(for: c)!.alpha / 3)
-        XCTAssertNil(hollow.fill(for: c))
+        XCTAssertNil(filled.stroke(for: c))
+        XCTAssertNotNil(framed.stroke(for: c))
+        XCTAssertLessThan(framed.fill(for: c)!.alpha, filled.fill(for: c)!.alpha / 3)
+        XCTAssertNil(outline.fill(for: c))
     }
 
     func testNoContentFrameNoUnderlay() {
@@ -146,7 +146,7 @@ final class LayoutTests: XCTestCase {
             geometry: g, realNotes: [real], viewOrigin: CGPoint(x: 100, y: 50), backingScale: 1,
             tracks: [UnderlayTrackInput(id: "1|B", name: "B", color: RGBAColor(hex: 0xFF0000),
                                      index: UnderlayIndex(record: makeRecord("B", 1, [note(60, 3.0 / 64, 7.0 / 64)])))],
-            appearance: UnderlayAppearance(style: .soft, strength: 1)))
+            appearance: UnderlayAppearance(style: .filled, strength: 1)))
         let w = 800, h = 400
         let ctx = try XCTUnwrap(CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
                                           space: CGColorSpace(name: CGColorSpace.sRGB)!,
@@ -213,7 +213,7 @@ final class PerformanceTests: XCTestCase {
         }
         let real = (0..<150).map { noteRect(50 + $0 % 20, beat: Double($0) * 0.13, length: 0.25, in: g) }
         let input = UnderlayLayoutInput(geometry: g, realNotes: real, viewOrigin: CGPoint(x: 60, y: 50), backingScale: 2,
-                                     tracks: tracks, appearance: UnderlayAppearance(style: .outlined, strength: 0.6))
+                                     tracks: tracks, appearance: UnderlayAppearance(style: .framed, strength: 0.6))
         let start = ProcessInfo.processInfo.systemUptime
         var count = 0
         for _ in 0..<20 { count = UnderlayLayout.plan(input).underlayNoteCount }
@@ -238,7 +238,7 @@ extension PerformanceTests {
         }
         let real = (0..<60).map { noteRect(50 + $0 % 20, beat: Double($0) * 0.3, length: 0.25, in: g) }
         let input = UnderlayLayoutInput(geometry: g, realNotes: real, viewOrigin: CGPoint(x: 60, y: 50), backingScale: 2,
-                                     tracks: tracks, appearance: UnderlayAppearance(style: .soft, strength: 0.6))
+                                     tracks: tracks, appearance: UnderlayAppearance(style: .filled, strength: 0.6))
         let start = ProcessInfo.processInfo.systemUptime
         var count = 0
         for _ in 0..<200 { count = UnderlayLayout.plan(input).underlayNoteCount }

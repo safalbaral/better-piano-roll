@@ -112,7 +112,7 @@ If you don't use Scale Quantize, choose **Source › Manual** in the menu, then 
 ### Show / hide
 
 - Menu: **Show Scale Highlight**
-- Global shortcut: **⌃⌥⌘O** (Control-Option-Command-O). You can change it in Settings.
+- Global shortcut: **⌃⌥⌘S** (Control-Option-Command-S). You can change it in Settings.
 
 ### Where the key & scale come from
 
@@ -152,9 +152,9 @@ These match the scales in Logic's Scale Quantize menu.
 
 | Mode | Look |
 |---|---|
-| **Tint** (default) | Colours the in-scale rows |
-| **Dim** | Darkens the out-of-scale rows and leaves in-scale rows untouched |
-| **Root Only** | Marks only the rows of the root note |
+| **Highlight** (default) | Colours the in-scale rows |
+| **Fade** | Darkens the out-of-scale rows and leaves in-scale rows untouched |
+| **Roots** | Marks only the rows of the root note |
 
 ### Settings tab
 
@@ -162,11 +162,11 @@ These match the scales in Logic's Scale Quantize menu.
 
 **Highlight**
 
-- **Mode**: Tint / Dim / Root only.
-- **In-scale rows**: colour and opacity (Tint).
-- **Dim strength** (Dim).
+- **Mode**: Highlight / Fade / Roots.
+- **In-scale rows**: colour and opacity (Highlight).
+- **Fade strength** (Fade).
 - **Separate root colour**: draws the root rows in their own colour (default orange).
-- **Separate colour for black-key rows** (Tint).
+- **Separate colour for black-key rows** (Highlight).
 - **Mark in-scale keys on the keyboard**: also marks the piano keyboard at the left edge.
 
 **General**
@@ -206,7 +206,7 @@ The status line in the Underlay section shows what's going on, e.g.
 ### Show / hide
 
 - Menu: **Show Underlay**
-- Global shortcut: **⌃⌥G** (Control-Option-G)
+- Global shortcut: **⌃⌥⌘U** (Control-Option-Command-U)
 
 ### Choosing which tracks are shown in the underlay
 
@@ -218,7 +218,7 @@ and note count.
 - **⌥-click** (hold Option) a track to **solo** it, so only that track is shown in the underlay. **Clear Solo**
   undoes it.
 - **Add "‹track›" to Picked** / **Remove from Picked** applies to the track you're editing right now.
-  Shortcut: **⌃⌥A**. Handy while you move through tracks in Logic.
+  Shortcut: **⌃⌥⌘P**. Handy while you move through tracks in Logic.
 - Tracks Logic lists that haven't been learned yet show as *‹name› — not learned yet*.
 
 These choices are remembered **per project**.
@@ -231,9 +231,9 @@ of its regions again to refresh it, or turn on **Show Stale Tracks** to draw it 
 
 ### Underlay Style menu
 
-- **Soft** (default): filled, low opacity, slightly rounded.
-- **Outlined**: thin outline with a very faint fill.
-- **Hollow**: outline only.
+- **Filled** (default): low opacity, slightly rounded.
+- **Framed**: thin outline with a very faint fill.
+- **Outline**: outline only.
 - **Colour per Track** (default) or **One Colour for All**.
 - **Show Stale Tracks**.
 
@@ -265,7 +265,7 @@ its colour (per-track mode), and mark it *Picked* or *Hidden*. There's also **Cl
   to select that track's region so the piano roll switches to it. **This is the only feature in
   the app that acts on Logic.** While it's on, clicks on underlay notes don't reach Logic.
 
-**Shortcuts**: *Show/hide underlay* (⌃⌥G) and *Add/remove edited track to picked* (⌃⌥A).
+**Shortcuts**: *Show/hide underlay* (⌃⌥⌘U) and *Add/remove edited track to picked* (⌃⌥⌘P).
 
 **Restore Default Look** resets the underlay style, colours and strength.
 
@@ -302,7 +302,7 @@ Start the app from Terminal with these flags to test or debug:
 | `--diagnose` | Prints both features' status and the current snapshot to the terminal every second |
 | `--show-settings` | Opens the settings window at launch |
 | `--settings-tab scale\|underlay\|general` | Opens the settings window on that tab |
-| `--style soft\|outlined\|hollow` | Sets the underlay style at launch |
+| `--style filled\|framed\|outline` | Sets the underlay style at launch |
 
 For example:
 

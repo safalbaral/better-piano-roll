@@ -97,9 +97,9 @@ struct SettingsView: View {
     private var highlightSection: some View {
         Section("Highlight") {
             Picker("Mode", selection: $model.settings.mode) {
-                Text("Tint").tag(HighlightMode.tint)
-                Text("Dim").tag(HighlightMode.dim)
-                Text("Root only").tag(HighlightMode.rootOnly)
+                Text("Highlight").tag(HighlightMode.tint)
+                Text("Fade").tag(HighlightMode.dim)
+                Text("Roots").tag(HighlightMode.rootOnly)
             }
             .pickerStyle(.segmented)
 
@@ -108,7 +108,7 @@ struct SettingsView: View {
                          opacity: $model.settings.inScaleOpacity, range: 0.03...0.6)
             }
             if model.settings.mode == .dim {
-                LabeledContent("Dim strength") {
+                LabeledContent("Fade strength") {
                     Slider(value: $model.settings.dimStrength, in: 0.05...0.85).frame(maxWidth: 220)
                 }
             }

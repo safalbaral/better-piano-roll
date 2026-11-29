@@ -47,7 +47,7 @@ public final class UnderlayFeature {
     /// - Parameters:
     ///   - storageFolder: folder name under Application Support for learned notes.
     ///   - regionOpener: opens a track's region when an underlay note is clicked (opt-in setting).
-    ///   - style: `soft`, `outlined` or `hollow` to set the underlay style at launch.
+    ///   - style: `filled`, `framed` or `outline` to set the underlay style at launch.
     ///   - logCaptures: collect capture events for `diagnosticsReport()`.
     public init(provider: PianoRollProvider, regionOpener: RegionOpening, defaults: UserDefaults,
                 storageFolder: String, style: String? = nil, logCaptures: Bool = false) {

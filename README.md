@@ -20,16 +20,16 @@ The app reads Logic's UI through the macOS Accessibility API and draws into tran
 **Scale Highlighter**
 - Follows the key and scale set in Logic's **Scale Quantize**, or uses one you pick
 - 28 scales, matching Logic's own list
-- Tint, Dim, or Root-only highlight modes
-- Toggle with a global shortcut (⌃⌥⌘O)
+- Highlight, Fade, or Roots highlight modes
+- Toggle with a global shortcut (⌃⌥⌘S)
 
 **Underlay**
 - Logic only exposes the notes of the region open in the editor, so the app learns as you go. Open a track's region once and its notes are remembered. When you edit a different track, they show up as underlay notes, lined up in time.
-- Colour per track, three underlay styles (soft, outlined, hollow)
+- Colour per track, three underlay styles (filled, framed, outline)
 - Show all learned tracks, or pick and solo specific ones
 - Hover an underlay note to see which track it belongs to
 - Learned notes are saved per project, locally
-- Toggle with a global shortcut (⌃⌥G)
+- Toggle with a global shortcut (⌃⌥⌘U)
 
 <p>
   <img src="docs/images/settings-scale-highlighter.png" width="49%" alt="Scale Highlighter settings">

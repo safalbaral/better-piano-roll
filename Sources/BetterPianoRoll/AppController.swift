@@ -13,7 +13,7 @@ struct LaunchOptions {
     var showSettings = false
     /// `--settings-tab scale|underlay|general`: opens the settings window on that tab at launch.
     var settingsTab: SettingsTab?
-    /// `--style soft|outlined|hollow` (or `--style=…`): sets the underlay style at launch.
+    /// `--style filled|framed|outline` (or `--style=…`): sets the underlay style at launch.
     var underlayStyle: String?
     /// `--open-track N`: testing aid; 5 s after launch, opens track N's region once (as a click
     /// on an underlay note would) and logs the result.

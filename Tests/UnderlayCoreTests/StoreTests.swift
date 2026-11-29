@@ -142,10 +142,10 @@ final class SettingsTests: XCTestCase {
     func testDefaults() {
         let d = UnderlaySettings.defaults
         XCTAssertTrue(d.underlayEnabled)
-        XCTAssertEqual(d.style, .soft)
+        XCTAssertEqual(d.style, .filled)
         XCTAssertEqual(d.colorMode, .perTrack)
-        XCTAssertEqual(d.toggleShortcut, ShortcutSetting(keyCode: 0x05, modifiers: 0b0011))   // ⌃⌥G
-        XCTAssertEqual(d.pickShortcut, ShortcutSetting(keyCode: 0x00, modifiers: 0b0011))     // ⌃⌥A
+        XCTAssertEqual(d.toggleShortcut, ShortcutSetting(keyCode: 0x20, modifiers: 0b1011))   // ⌃⌥⌘U
+        XCTAssertEqual(d.pickShortcut, ShortcutSetting(keyCode: 0x23, modifiers: 0b1011))     // ⌃⌥⌘P
         XCTAssertFalse(d.showStaleTracks)
         XCTAssertTrue(d.hoverTooltips)
         XCTAssertFalse(d.clickUnderlayNoteOpensRegion)    // clicks pass through by default
@@ -154,7 +154,7 @@ final class SettingsTests: XCTestCase {
 
     func testRoundTripAndClearedShortcuts() throws {
         var s = UnderlaySettings()
-        s.style = .hollow
+        s.style = .outline
         s.colorMode = .single
         s.singleColor = RGBAColor(hex: 0x102030)
         s.strength = 0.9
@@ -167,9 +167,9 @@ final class SettingsTests: XCTestCase {
     }
 
     func testLenientDecoding() throws {
-        let json = #"{"style":"outlined","strength":7,"colorMode":"rainbow","pickShortcutCleared":true}"#
+        let json = #"{"style":"framed","strength":7,"colorMode":"rainbow","pickShortcutCleared":true}"#
         let s = try JSONDecoder().decode(UnderlaySettings.self, from: Data(json.utf8))
-        XCTAssertEqual(s.style, .outlined)
+        XCTAssertEqual(s.style, .framed)
         XCTAssertEqual(s.strength, UnderlaySettings.strengthRange.upperBound)
         XCTAssertEqual(s.colorMode, .perTrack)
         XCTAssertNil(s.pickShortcut)

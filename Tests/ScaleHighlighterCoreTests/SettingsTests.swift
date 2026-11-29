@@ -17,7 +17,7 @@ final class SettingsTests: XCTestCase {
         XCTAssertEqual(d.source, .followLogic)
         XCTAssertEqual(d.followFallback, .lastFollowedThenManual)
         XCTAssertEqual(d.mode, .tint)
-        XCTAssertEqual(d.shortcut, ShortcutSetting(keyCode: 0x1F, modifiers: 0b1011))   // ⌃⌥⌘O
+        XCTAssertEqual(d.shortcut, ShortcutSetting(keyCode: 0x01, modifiers: 0b1011))   // ⌃⌥⌘S
         XCTAssertNotNil(ScaleCatalog.scale(id: d.manualScaleID))
         XCTAssertNil(d.lastFollowed)
         // Subtle on a dark grid.

@@ -95,11 +95,11 @@ function screen(o){
     if(col){g.fillStyle=col;g.fillRect(gx,ry(m)+.5,gw,rh-1)}}}
   for(let b=0;b<=BEATS;b++){g.fillStyle=b%4===0?'rgba(255,255,255,.16)':'rgba(255,255,255,.05)';g.fillRect(bx(b),top,b%4===0?2:1,H-top)}
   // underlay notes
-  const style=o.style||'soft';
+  const style=o.style||'filled';
   for(const [name,ga] of Object.entries(o.underlayNotes||{})){if(ga<=0||name===o.edit)continue;const tr=TRACKS[name];
     tr.notes.forEach(([s,l,m])=>{const nx=bx(s)+1,ny=ry(m)+2,nw=l*bw-3,nh=rh-4;rr(nx,ny,nw,nh,4);
-      if(style==='soft'){g.globalAlpha=ga*.72;g.fillStyle=tr.col;g.fill()}
-      else if(style==='outlined'){g.globalAlpha=ga*.18;g.fillStyle=tr.col;g.fill();g.globalAlpha=ga*.9;g.strokeStyle=tr.col;g.lineWidth=2;g.stroke()}
+      if(style==='filled'){g.globalAlpha=ga*.72;g.fillStyle=tr.col;g.fill()}
+      else if(style==='framed'){g.globalAlpha=ga*.18;g.fillStyle=tr.col;g.fill();g.globalAlpha=ga*.9;g.strokeStyle=tr.col;g.lineWidth=2;g.stroke()}
       else{g.globalAlpha=ga;g.strokeStyle=tr.col;g.lineWidth=2.5;g.stroke()}g.globalAlpha=1})}
   // edited track's notes (green)
   const ed=TRACKS[o.edit||'Lead'].notes, placed=o.placed??ed.length;
@@ -212,7 +212,7 @@ function S5(t){ // follows Logic's Scale Quantize
   tag(t,3.0,'Follows Logic’s Scale Quantize',70,H-110);
 }
 function S6(t){ // mode montage, one cut per beat
-  const modes=[['tint','Tint',[1000,500,1.25]],['dim','Dim',[700,420,1.6]],['root','Root Only',[1500,650,1.4]],['tint','Tint',[960,540,1]]];
+  const modes=[['tint','Highlight',[1000,500,1.25]],['dim','Fade',[700,420,1.6]],['root','Roots',[1500,650,1.4]],['tint','Highlight',[960,540,1]]];
   const i=Math.min(3,Math.floor(t/b(2))),[mode,name,c]=modes[i],lt=t-i*b(2);
   const cam=[c[0]+lt*30,c[1],c[2]*(1+lt*.03)];
   withCam(cam,()=>screen({t,edit:'Lead',hl:{scale:SCALES.Dd,mode,amt:1},stray:1}));
@@ -241,7 +241,7 @@ function S8(t){ // open each region once -> it's learned; open Lead -> underlay 
   lowerThird(t,clicks[3]+.9,'Underlay','Your other tracks, faintly, lined up in time.',C.teal);
 }
 function S9(t){ // underlay styles, two beats each
-  const st=[['soft','Soft',[1350,520,1.9]],['outlined','Outlined',[900,700,2.2]],['hollow','Hollow',[1250,600,1.7]]];
+  const st=[['filled','Filled',[1350,520,1.9]],['framed','Framed',[900,700,2.2]],['outline','Outline',[1250,600,1.7]]];
   const i=Math.min(2,Math.floor(t/b(2))),[style,name,c]=st[i],lt=t-i*b(2);
   withCam([c[0]-lt*60,c[1]+lt*10,c[2]],()=>screen({t,listW:340,edit:'Lead',underlayNotes:{Bass:1,Chords:1,Arp:1},style,hl:{scale:SCALES.Am,mode:'tint',amt:.5},stray:1}));
   tag(t,i*b(2),name,70,H-110,'#fff');

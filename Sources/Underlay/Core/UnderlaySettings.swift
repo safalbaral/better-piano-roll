@@ -37,17 +37,17 @@ public struct RGBAColor: Codable, Hashable, Sendable {
 /// How an underlay note is drawn.
 public enum UnderlayStyle: String, Codable, CaseIterable, Sendable {
     /// Filled, low opacity, slightly rounded.
-    case soft
+    case filled
     /// Thin outline plus a very faint fill.
-    case outlined
+    case framed
     /// Outline only.
-    case hollow
+    case outline
 
     public var title: String {
         switch self {
-        case .soft: return "Soft"
-        case .outlined: return "Outlined"
-        case .hollow: return "Hollow"
+        case .filled: return "Filled"
+        case .framed: return "Framed"
+        case .outline: return "Outline"
         }
     }
 }
@@ -65,10 +65,10 @@ public struct ShortcutSetting: Codable, Hashable, Sendable {
     public var keyCode: UInt16
     public var modifiers: UInt8
     public init(keyCode: UInt16, modifiers: UInt8) { self.keyCode = keyCode; self.modifiers = modifiers }
-    /// ⌃⌥G (kVK_ANSI_G = 0x05): show/hide underlay.
-    public static let defaultToggle = ShortcutSetting(keyCode: 0x05, modifiers: 1 | 2)
-    /// ⌃⌥A (kVK_ANSI_A = 0x00): add/remove the edited track to the picked tracks.
-    public static let defaultPick = ShortcutSetting(keyCode: 0x00, modifiers: 1 | 2)
+    /// ⌃⌥⌘U (kVK_ANSI_U = 0x20): show/hide underlay.
+    public static let defaultToggle = ShortcutSetting(keyCode: 0x20, modifiers: 1 | 2 | 8)
+    /// ⌃⌥⌘P (kVK_ANSI_P = 0x23): add/remove the edited track to the picked tracks.
+    public static let defaultPick = ShortcutSetting(keyCode: 0x23, modifiers: 1 | 2 | 8)
 }
 
 /// Every global user-facing option (per-project choices live with the project's notes, see
@@ -85,7 +85,7 @@ public struct UnderlaySettings: Codable, Equatable, Sendable {
     public var pickShortcut: ShortcutSetting? = .defaultPick
 
     // Look
-    public var style: UnderlayStyle = .soft
+    public var style: UnderlayStyle = .filled
     public var colorMode: UnderlayColorMode = .perTrack
     public var singleColor = RGBAColor(hex: 0xB9C3D3)
     /// Global opacity multiplier, `strengthRange`.

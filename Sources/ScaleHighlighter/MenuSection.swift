@@ -47,9 +47,9 @@ extension ScaleHighlighterFeature {
             }
         }))
         menu.addItem(MenuItems.submenu("Highlight Mode", items: [
-            (HighlightMode.tint, "Tint In-Scale Rows"),
-            (.dim, "Dim Out-of-Scale Rows"),
-            (.rootOnly, "Root Only"),
+            (HighlightMode.tint, "Highlight In-Scale Rows"),
+            (.dim, "Fade Out-of-Scale Rows"),
+            (.rootOnly, "Roots Only"),
         ].map { mode, title in
             NSMenuItem(title: title, state: s.mode == mode ? .on : .off) { [weak self] in
                 self?.model.settings.mode = mode
